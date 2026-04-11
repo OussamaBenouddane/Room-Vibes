@@ -1,4 +1,5 @@
 function checkAuthStatus(req: any, res: any) {
+  console.log(req.session);
   if (!req.session || !req.session.userId) {
     return res.status(200).json({ loggedIn: false });
   }

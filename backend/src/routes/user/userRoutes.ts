@@ -31,6 +31,7 @@ router.post("/register", async (req, res) => {
     }
 
     const user = await User.create({ userName, email, password });
+    req.session.userId = user._id;
     res.status(201).json(user);
   } catch (error) {
     res.status(500).json({ error: "Failed to register user" });
@@ -48,17 +49,16 @@ router.post("/login", async (req, res) => {
     }
 
     const user = await User.findOne({ userName });
-    if (!user) {
-      return res.status(401).json({ error: "Invalid credentials" });
+
+    if (!user || user.password !== password) {
+      return res.status(401).json({ errors: ["Invalid credentials"] });
     }
-    if (user.password !== password) {
-      return res.status(401).json({ error: "Invalid credentials" });
-    }
+
     req.session.userId = user._id;
     res.status(200).json(user);
   } catch (error) {
-    res.status(500).json({ error: "Failed to login user" });
+    res.status(500).json({ errors: ["Failed to login user " + error] });
   }
-})
+});
 
 export default router;
