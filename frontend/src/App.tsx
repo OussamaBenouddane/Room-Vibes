@@ -1,10 +1,10 @@
 import { BrowserRouter, Route, Routes } from "react-router-dom";
-import ProtectedRoute from "./pages/ProtectedRoute";
 import LoginPage from "./pages/login/LoginPage";
 import { HomePage } from "./pages/home/HomePage";
 import "./styles/globals.css";
 import { useThemeStore } from "./stores/themeStore";
 import { useEffect } from "react";
+import { ProtectedRoute } from "./pages/ProtectedRoute";
 
 function App() {
   const isDark = useThemeStore((state) => state.isDark);

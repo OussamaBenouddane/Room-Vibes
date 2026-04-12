@@ -2,11 +2,13 @@ import mongoose, { Types, Document } from "mongoose";
 import bcrypt from "bcrypt";
 
 export interface IUser {
-  userName: string;
+  userName?: string;
   email?: string;
   password?: string;
   isGuest: boolean;
   rooms: Types.ObjectId[];
+  googleId?: string;
+  avatar?: string;
 }
 
 export interface IUserDocument extends IUser, Document {
@@ -16,7 +18,6 @@ export interface IUserDocument extends IUser, Document {
 const userSchema = new mongoose.Schema<IUserDocument>(
   {
     userName: {
-      required: true,
       type: String,
       unique: true,
     },
@@ -26,6 +27,12 @@ const userSchema = new mongoose.Schema<IUserDocument>(
       sparse: true,
     },
     password: {
+      type: String,
+    },
+    googleId: {
+      type: String,
+    },
+    avatar: {
       type: String,
     },
     isGuest: {

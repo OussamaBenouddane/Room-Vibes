@@ -1,13 +1,17 @@
-function checkAuthStatus(req: any, res: any) {
-  console.log(req.session);
-  if (!req.session || !req.session.userId) {
-    return res.status(200).json({ loggedIn: false });
+import { User } from "../../models/userModel.js";
+
+const checkAuthStatus = async (req: any, res: any) => {
+  if (!req.session.userId) {
+    return res.json({ loggedIn: false });
   }
-  return res.status(200).json({
-    loggedIn: true,
-    userId: req.session.userId,
-  });
-}
+
+  const user = await User.findById(req.session.userId).select("-password");
+  if (!user) {
+    return res.json({ loggedIn: false });
+  }
+
+  res.json({ loggedIn: true, user });
+};
 
 function isLoggedIn(req: any, res: any, next: any) {
   if (!req.session || !req.session.userId) {

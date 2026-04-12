@@ -11,14 +11,10 @@ const LoginPage = () => {
 
   return (
     <div className="flex justify-center items-center h-screen w-screen dark:bg-gray-800">
-      <div className="flex flex-col items-center gap-9">
+      <div className="flex flex-col items-center gap-7">
         <Title signed={signed} />
-        <FormSection
-          signed={signed}
-          toggleSigned={toggleSigned}
-        />
+        <FormSection signed={signed} toggleSigned={toggleSigned} />
 
-        <button onClick={toggle}>Toggle Theme</button>
       </div>
     </div>
   );

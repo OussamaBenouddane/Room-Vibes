@@ -1,5 +1,7 @@
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
+import { createLoginMutationFn } from "../../../queryOptions/loginMutationOptions";
+import { checkAuthQueryKey } from "../../../queryOptions/useCheckAuth";
 
 type SubmitProps = {
   signed: boolean;
@@ -9,35 +11,24 @@ type SubmitProps = {
   password: string;
 };
 
-export const Submit = ({ signed, setErrors, userName, email, password }: SubmitProps) => {
+export const Submit = ({
+  signed,
+  setErrors,
+  userName,
+  email,
+  password,
+}: SubmitProps) => {
   const navigate = useNavigate();
 
-  // Derived value — no state needed, avoids re-render on every keystroke
-  const info = signed
-    ? { userName, password }
-    : { userName, email, password };
+  const info = signed ? { userName, password } : { userName, email, password };
 
   const mutation = useMutation({
-    mutationFn: async () => {
-      const res = await fetch(
-        "http://localhost:5555/user/" + (signed ? "login" : "register"),
-        {
-          method: "POST",
-          credentials: "include",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(info),
-        }
-      );
-
-      const data = await res.json();
-
-      if (!res.ok) {
-        throw data; 
-      }
-
-      return data;
-    },
-    onSuccess: () => {
+    mutationFn: createLoginMutationFn(signed, info),
+    onSuccess: async () => {
+      const queryClient = useQueryClient();
+      await queryClient.invalidateQueries({
+        queryKey: checkAuthQueryKey,
+      });
       navigate("/");
     },
     onError: (error: { errors: string[] }) => {

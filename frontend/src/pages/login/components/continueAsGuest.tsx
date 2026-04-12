@@ -1,15 +1,17 @@
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { guestLoginMutationOptions } from "../../../queryOptions/loginMutationOptions";
 import { useNavigate } from "react-router-dom";
+import { checkAuthQueryKey } from "../../../queryOptions/useCheckAuth";
 
 export const ContinueAsGuest = () => {
   const navigate = useNavigate();
-
   const mutation = useMutation({
-    mutationFn: async () => {
-      const res = await fetch("http://localhost:5555/user/guest", { method: "POST", credentials: "include" });
-      return res.json();
-    },
-    onSuccess: () => {
+    ...guestLoginMutationOptions,
+    onSuccess: async () => {
+      const queryClient = useQueryClient();
+      await queryClient.invalidateQueries({
+        queryKey: checkAuthQueryKey,
+      });
       navigate("/");
     },
   });

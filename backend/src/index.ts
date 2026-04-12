@@ -1,3 +1,5 @@
+import dotenv from "dotenv";
+dotenv.config();
 import express from "express";
 import "./deleteGuestsCron.js";
 import { mongoDBURL, PORT } from "./config.js";
@@ -6,6 +8,9 @@ import session from "express-session";
 import MongoStore from "connect-mongo";
 import userRoutes from "./routes/user/userRoutes.js";
 import cors from "cors";
+import authRoutes from "./routes/oAuth/oAuthRoute.js";
+import "./passport.js"; // just importing it runs the registration code
+import passport from "passport";
 
 const app = express();
 
@@ -37,11 +42,13 @@ app.use(
   }),
 );
 
+app.use(passport.initialize());
 // Define a simple route
 app.get("/", (req, res) => {
   res.send("Hello, Express!");
 });
 
+app.use("/auth", authRoutes);
 app.use("/user", userRoutes);
 
 mongoose
