@@ -1,10 +1,8 @@
 import { useState } from "react";
-import { useThemeStore } from "../../stores/themeStore";
 import { Title } from "./components/title";
 import { FormSection } from "./sections/formSection";
 
 const LoginPage = () => {
-  const { toggle } = useThemeStore();
   const [signed, setSigned] = useState(true);
 
   const toggleSigned = () => setSigned(!signed);

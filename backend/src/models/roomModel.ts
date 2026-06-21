@@ -9,7 +9,7 @@ interface IRoomDocument extends mongoose.Document {
   uploadCoolDown: number;
   members: mongoose.Types.ObjectId[];
   playlists: mongoose.Types.ObjectId[];
-  activePlaylist: mongoose.Types.ObjectId;
+  activePlaylist?: mongoose.Types.ObjectId;
 }
 
 const roomSchema = new mongoose.Schema<IRoomDocument>(

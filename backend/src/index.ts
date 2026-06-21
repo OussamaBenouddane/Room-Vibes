@@ -11,6 +11,8 @@ import cors from "cors";
 import authRoutes from "./routes/oAuth/oAuthRoute.js";
 import "./passport.js"; // just importing it runs the registration code
 import passport from "passport";
+import roomRoutes from "./routes/room/roomRoutes.js";
+import playlistRoutes from "./routes/playlist/playlistRoutes.js";
 
 const app = express();
 
@@ -50,6 +52,8 @@ app.get("/", (req, res) => {
 
 app.use("/auth", authRoutes);
 app.use("/user", userRoutes);
+app.use("/room", roomRoutes);
+app.use("/playlist", playlistRoutes);
 
 mongoose
   .connect(mongoDBURL)

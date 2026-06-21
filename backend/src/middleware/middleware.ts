@@ -1,4 +1,4 @@
-import { User } from "../../models/userModel.js";
+import { User } from "../models/userModel.js";
 
 const checkAuthStatus = async (req: any, res: any) => {
   if (!req.session.userId) {

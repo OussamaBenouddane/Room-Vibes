@@ -2,7 +2,7 @@ import express from "express";
 import { makeGuest } from "./makeGuest.js";
 import { User } from "../../models/userModel.js";
 import validateUserInfo, { validateNewUser } from "./validation.js";
-import { checkAuthStatus } from "./middleware.js";
+import { checkAuthStatus } from "../../middleware/middleware.js";
 
 const router = express.Router();
 

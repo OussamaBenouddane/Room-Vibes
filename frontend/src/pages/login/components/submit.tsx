@@ -1,7 +1,7 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
 import { createLoginMutationFn } from "../../../queryOptions/loginMutationOptions";
-import { checkAuthQueryKey } from "../../../queryOptions/useCheckAuth";
+import { checkAuthQueryKey } from "../../../queryOptions/checkAuthOptions";
 
 type SubmitProps = {
   signed: boolean;

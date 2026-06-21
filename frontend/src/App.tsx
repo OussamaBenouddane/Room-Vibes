@@ -5,6 +5,7 @@ import "./styles/globals.css";
 import { useThemeStore } from "./stores/themeStore";
 import { useEffect } from "react";
 import { ProtectedRoute } from "./pages/ProtectedRoute";
+import RoomPage from "./pages/room/roomPage";
 
 function App() {
   const isDark = useThemeStore((state) => state.isDark);
@@ -24,6 +25,7 @@ function App() {
           }
         />
         <Route path="/login" element={<LoginPage />} />
+        <Route path="/room/:id" element={<RoomPage />} />
       </Routes>
     </BrowserRouter>
   );

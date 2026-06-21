@@ -1,4 +1,3 @@
-
 export const guestLoginMutationOptions = {
   mutationFn: async () => {
     const res = await fetch("http://localhost:5555/user/guest", {
@@ -9,9 +8,8 @@ export const guestLoginMutationOptions = {
   },
 };
 
-// mutations.ts
-export const createLoginMutationFn = (signed: boolean, info: object) =>
-  async () => {
+export const createLoginMutationFn =
+  (signed: boolean, info: object) => async () => {
     const res = await fetch(
       "http://localhost:5555/user/" + (signed ? "login" : "register"),
       {
@@ -19,7 +17,7 @@ export const createLoginMutationFn = (signed: boolean, info: object) =>
         credentials: "include",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(info),
-      }
+      },
     );
 
     const data = await res.json();

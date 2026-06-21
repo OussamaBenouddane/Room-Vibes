@@ -2,7 +2,7 @@ import { queryOptions } from "@tanstack/react-query";
 
 export const checkAuthQueryKey = ["auth"];
 
-export const useCheckAuthOptions = queryOptions({
+export const checkAuthQueryOptions = queryOptions({
   queryKey: checkAuthQueryKey,
   queryFn: async () => {
     const res = await fetch("http://localhost:5555/user/check", {
