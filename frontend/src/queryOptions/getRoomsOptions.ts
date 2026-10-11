@@ -5,7 +5,7 @@ export const getRoomsQueryKey = ["rooms"];
 export const getRoomsQueryOptions = queryOptions({
   queryKey: getRoomsQueryKey,
   queryFn: async () => {
-    const res = await fetch("http://localhost:5555/room/me", {
+    const res = await fetch(`http://localhost:${import.meta.env.VITE_PORT}/room/me`, {
       credentials: "include",
     });
     return res.json();

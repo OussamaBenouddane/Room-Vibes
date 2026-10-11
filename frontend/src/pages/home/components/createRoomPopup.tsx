@@ -1,71 +1,114 @@
-import { useMutation } from "@tanstack/react-query";
-import { Input } from "../../../components/ui/input";
-import useClickOutside from "../../../hooks/useClickOutside";
-import { createRoomMutationOptions } from "../../../queryOptions/createRoomMutationOptions";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
+import type { ChangeEvent, FormEvent } from "react";
 import { useNavigate } from "react-router-dom";
+import { createRoomMutationOptions } from "../../../queryOptions/createRoomMutationOptions";
+import { getRoomsQueryOptions } from "../../../queryOptions/getRoomsOptions";
+import Modal from "./modal";
+import { PlusIcon } from "./icons";
+
+const INPUT =
+  "w-full rounded-2xl border border-base-300 bg-base-200/50 px-4 py-3 text-base outline-none transition placeholder:opacity-50 focus:border-primary focus:bg-base-100 focus:ring-4 focus:ring-primary/15";
 
 const CreateRoomPopup = ({ togglePopup }: { togglePopup: () => void }) => {
   const navigate = useNavigate();
-  const popupRef = useClickOutside(() => togglePopup());
+  const queryClient = useQueryClient();
+
   const [formData, setFormData] = useState({
     name: "",
     allowGuests: true,
     maxUploads: 10,
     uploadCoolDown: 60,
   });
+
   const mutation = useMutation({
     ...createRoomMutationOptions,
     onSuccess: (data) => {
+      // Keep the "Your rooms" list fresh for when the user comes back.
+      queryClient.invalidateQueries({ queryKey: getRoomsQueryOptions.queryKey });
       togglePopup();
-      const roomId = data.room._id;
-      navigate(`/room/${roomId}`);
+      navigate(`/room/${data.room._id}`);
     },
   });
-  const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const { name, value, type, checked } = e.target;
 
+  const handleChange = (e: ChangeEvent<HTMLInputElement>) => {
+    const { name, value, type, checked } = e.target;
     setFormData((prev) => ({
       ...prev,
       [name]: type === "checkbox" ? checked : value,
     }));
   };
-  const handleCreateRoom = (e: React.MouseEvent) => {
+
+  const canSubmit = formData.name.trim().length > 0 && !mutation.isPending;
+
+  const handleSubmit = (e: FormEvent) => {
     e.preventDefault();
-    console.log("create room");
-    mutation.mutate(formData);
+    if (!canSubmit) return;
+    mutation.mutate({ ...formData, name: formData.name.trim() });
   };
+
   return (
-    <div className="absolute inset-0 flex items-center justify-center bg-black/30 backdrop-blur-md">
-      <div ref={popupRef}>
-        <form className="flex flex-col gap-3 items-start bg-white p-5 rounded-2xl">
-          <Input
+    <Modal
+      title="Create a room"
+      subtitle="Name it, then invite your friends in."
+      icon={<PlusIcon className="h-6 w-6" />}
+      onClose={togglePopup}
+    >
+      <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+        <label className="flex flex-col gap-2">
+          <span className="text-sm font-medium">Room name</span>
+          <input
             type="text"
             name="name"
-            placeholder="Room Name"
+            value={formData.name}
             onChange={handleChange}
+            placeholder="Friday night vibes"
+            maxLength={50}
+            autoFocus
+            className={INPUT}
           />
+        </label>
 
-          <label className="flex items-center gap-2 cursor-pointer">
-            <input
-              type="checkbox"
-              name="allowGuests"
-              onChange={handleChange}
-              defaultChecked={true}
-              className="cursor-pointer w-5 h-5"
-            />
-            <span>Allow Guests</span>
-          </label>
+        <label className="flex cursor-pointer items-center justify-between gap-4 rounded-2xl border border-base-300 p-4 transition hover:border-primary/40">
+          <span>
+            <span className="block font-medium">Allow guests</span>
+            <span className="block text-sm opacity-60">Let guests join this room</span>
+          </span>
+          <input
+            type="checkbox"
+            name="allowGuests"
+            checked={formData.allowGuests}
+            onChange={handleChange}
+            className="peer sr-only"
+          />
+          <span className="relative h-6 w-11 shrink-0 rounded-full bg-base-300 transition peer-checked:bg-primary peer-focus-visible:ring-4 peer-focus-visible:ring-primary/30 after:absolute after:left-0.5 after:top-0.5 after:h-5 after:w-5 after:rounded-full after:bg-white after:shadow after:transition peer-checked:after:translate-x-5" />
+        </label>
 
+        {mutation.isError && (
+          <p className="rounded-xl bg-error/10 px-4 py-2.5 text-sm text-error">
+            {(mutation.error as Error)?.message || "Couldn't create the room. Try again."}
+          </p>
+        )}
+
+        <div className="mt-1 flex justify-end gap-3">
           <button
-            onClick={handleCreateRoom}
-            className="px-3 py-2 bg-blue-200 rounded-4xl cursor-pointer font-bold"
+            type="button"
+            onClick={togglePopup}
+            disabled={mutation.isPending}
+            className="cursor-pointer rounded-xl px-5 py-2.5 font-medium transition hover:bg-base-200 disabled:opacity-50"
           >
-            Create Room
+            Cancel
           </button>
-        </form>
-      </div>
-    </div>
+          <button
+            type="submit"
+            disabled={!canSubmit}
+            className="cursor-pointer rounded-xl bg-primary px-5 py-2.5 font-semibold text-primary-content shadow-lg shadow-primary/30 transition hover:-translate-y-0.5 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:translate-y-0"
+          >
+            {mutation.isPending ? "Creating..." : "Create room"}
+          </button>
+        </div>
+      </form>
+    </Modal>
   );
 };
 

@@ -1,20 +1,24 @@
 import dotenv from "dotenv";
 dotenv.config();
 import express from "express";
+import { createServer } from "http";
 import "./deleteGuestsCron.js";
-import { mongoDBURL, PORT } from "./config.js";
 import mongoose from "mongoose";
 import session from "express-session";
 import MongoStore from "connect-mongo";
 import userRoutes from "./routes/user/userRoutes.js";
 import cors from "cors";
 import authRoutes from "./routes/oAuth/oAuthRoute.js";
-import "./passport.js"; // just importing it runs the registration code
+import "./passport.js";
 import passport from "passport";
 import roomRoutes from "./routes/room/roomRoutes.js";
 import playlistRoutes from "./routes/playlist/playlistRoutes.js";
+import { initSocket } from "./socket/index.js";
 
+const mongoDBURL = process.env.MONGODB_URL
+const PORT = process.env.PORT
 const app = express();
+const httpServer = createServer(app); // wrap express in http server
 
 app.use(express.json());
 
@@ -25,11 +29,9 @@ app.use(
   }),
 );
 
-const SECRET_KEY = "super-secret-key";
-// Session middleware
 app.use(
   session({
-    secret: SECRET_KEY,
+    secret: process.env.SECRET_KEY!,
     resave: false,
     saveUninitialized: false,
     store: MongoStore.create({
@@ -45,10 +47,6 @@ app.use(
 );
 
 app.use(passport.initialize());
-// Define a simple route
-app.get("/", (req, res) => {
-  res.send("Hello, Express!");
-});
 
 app.use("/auth", authRoutes);
 app.use("/user", userRoutes);
@@ -56,10 +54,11 @@ app.use("/room", roomRoutes);
 app.use("/playlist", playlistRoutes);
 
 mongoose
-  .connect(mongoDBURL)
+  .connect(mongoDBURL!)
   .then(() => {
     console.log("✅ App connected to database");
-    app.listen(PORT, () => {
+    initSocket(httpServer); // init socket after db connects
+    httpServer.listen(PORT, () => { // httpServer instead of app.listen
       console.log(`🚀 Server running on http://localhost:${PORT}`);
     });
   })

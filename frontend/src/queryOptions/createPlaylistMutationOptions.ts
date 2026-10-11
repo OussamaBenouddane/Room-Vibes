@@ -5,12 +5,15 @@ interface CreatePlaylistInput {
 
 export const createPlaylistMutationOptions = {
   mutationFn: async (data: CreatePlaylistInput) => {
-    const res = await fetch("http://localhost:5555/playlist/create", {
-      method: "POST",
-      credentials: "include",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(data),
-    });
+    const res = await fetch(
+      `http://localhost:${import.meta.env.VITE_PORT}/playlist/create`,
+      {
+        method: "POST",
+        credentials: "include",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(data),
+      },
+    );
 
     if (!res.ok) {
       throw new Error(`Failed to create playlist (${res.status})`);

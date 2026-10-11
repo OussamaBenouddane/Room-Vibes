@@ -1,4 +1,5 @@
 import express from "express";
+import mongoose from "mongoose";
 import { Room } from "../../models/roomModel.js";
 import { User } from "../../models/userModel.js";
 import { isLoggedIn } from "../../middleware/middleware.js";
@@ -53,8 +54,61 @@ router.post("/create", isLoggedIn, async (req, res) => {
 
     await user.save();
     return res.status(200).json({ room });
-  } catch (error) {
+  } catch (error: any) {
+    // roomName is unique in the schema
+    if (error?.code === 11000) {
+      return res
+        .status(409)
+        .json({ error: "A room with that name already exists" });
+    }
     return res.status(500).json({ error: "Failed to create room" });
+  }
+});
+
+// Join a room
+router.post("/:roomId/join", isLoggedIn, async (req, res) => {
+  try {
+    const { roomId } = req.params;
+    const userId = req.session.userId;
+
+    if (!userId) {
+      return res.status(401).json({ error: "Not authenticated" });
+    }
+    if (!mongoose.isValidObjectId(roomId)) {
+      return res.status(404).json({ error: "Room not found" });
+    }
+
+    const [user, room] = await Promise.all([
+      User.findById(userId),
+      Room.findById(roomId),
+    ]);
+    if (!user) {
+      return res.status(404).json({ error: "User not found" });
+    }
+    if (!room) {
+      return res.status(404).json({ error: "Room not found" });
+    }
+
+    const alreadyMember = room.members.some(
+      (id) => id.toString() === userId.toString(),
+    );
+
+    if (!alreadyMember && user.isGuest && !room.allowGuests) {
+      return res.status(403).json({ error: "This room doesn't allow guests" });
+    }
+
+    // $addToSet is idempotent, so joining twice (or two requests racing)
+    // never creates duplicates, and it repairs a missing user.rooms entry.
+    await Promise.all([
+      Room.updateOne({ _id: room._id }, { $addToSet: { members: user._id } }),
+      User.updateOne({ _id: user._id }, { $addToSet: { rooms: room._id } }),
+    ]);
+
+    return res
+      .status(200)
+      .json({ room: { _id: room._id, roomName: room.roomName } });
+  } catch (error) {
+    return res.status(500).json({ error: "Failed to join room" });
   }
 });
 

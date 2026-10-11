@@ -35,7 +35,7 @@ const Popup = ({
   };
 
   return (
-    <div className="absolute inset-0 flex items-center justify-center bg-black/30 backdrop-blur-md z-50">
+    <div className="fixed inset-0 flex items-center justify-center bg-black/30 backdrop-blur-md z-50">
       <div
         ref={popupRef}
         className={`bg-base-100 rounded-3xl p-6 ${widthClassName} shadow-2xl`}

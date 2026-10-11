@@ -3,10 +3,10 @@ import { Navigate } from "react-router-dom";
 import { checkAuthQueryOptions } from "../queryOptions/checkAuthOptions";
 import Loading from "../components/ui/loading";
 
-export const ProtectedRoute = ({ children }: any) => {
-  const { data, isLoading, isFetching } = useQuery(checkAuthQueryOptions);
+export const ProtectedRoute = ({ children }: { children: React.ReactNode }) => {
+  const { data, isLoading } = useQuery(checkAuthQueryOptions);
 
-  if (isLoading || isFetching) {
+  if (isLoading) {
     return <Loading />;
   }
 
