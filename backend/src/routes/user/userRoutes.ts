@@ -20,7 +20,7 @@ router.post("/guest", async (req, res) => {
   }
 });
 
-// Register a new user
+// Register a new user (password is hashed by the model's pre-save hook)
 router.post("/register", async (req, res) => {
   try {
     const { userName, email, password } = req.body;
@@ -50,14 +50,15 @@ router.post("/login", async (req, res) => {
 
     const user = await User.findOne({ userName });
 
-    if (!user || user.password !== password) {
+    // Same response for "no such user" and "wrong password"
+    if (!user || !(await user.comparePassword(password))) {
       return res.status(401).json({ errors: ["Invalid credentials"] });
     }
 
     req.session.userId = user._id;
     res.status(200).json(user);
   } catch (error) {
-    res.status(500).json({ errors: ["Failed to login user " + error] });
+    res.status(500).json({ errors: ["Failed to login user"] });
   }
 });
 

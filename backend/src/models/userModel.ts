@@ -51,6 +51,21 @@ const userSchema = new mongoose.Schema<IUserDocument>(
   }
 );
 
+// Hash the password whenever it is set or changed.
+// Async hooks don't take a `next` callback; just return when done.
+userSchema.pre("save", async function () {
+  if (!this.isModified("password") || !this.password) return;
+  this.password = await bcrypt.hash(this.password, 10);
+});
+
+// Never send the password hash to the client
+userSchema.set("toJSON", {
+  transform: (_doc, ret) => {
+    delete ret.password;
+    return ret;
+  },
+});
+
 userSchema.methods.comparePassword = async function (
   candidatePassword: string
 ) {
