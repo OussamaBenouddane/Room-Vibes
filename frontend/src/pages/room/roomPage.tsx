@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { useParams } from "react-router-dom";
 import { useRoom } from "../../hooks/useRoom";
@@ -7,7 +7,11 @@ import { getYouTubeThumbnail } from "../../utils/youtube";
 import Loading from "../../components/ui/loading";
 import AddPlaylistPopup from "./components/addPlaylistPopup";
 import AddLinkPopup from "./components/addLinkPopup";
+import ConfirmPopup from "./components/confirmPopup";
+import { useRoomDeletions } from "../../queryOptions/useRoomDeletions.ts";
+import type { DeleteTarget } from "../../queryOptions/useRoomDeletions.ts";
 import VideoPlayer from "./components/VideoPlayer";
+import { SOLID_SURFACE } from "./components/popupParts";
 
 /* ───────────── Icons (inline, stroke style) ───────────── */
 
@@ -37,6 +41,26 @@ type IconProps = { className?: string };
 const PlusIcon = (p: IconProps) => (
   <Icon {...p}>
     <path d="M12 5v14M5 12h14" />
+  </Icon>
+);
+
+const UserPlusIcon = (p: IconProps) => (
+  <Icon {...p}>
+    <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+    <circle cx="9" cy="7" r="4" />
+    <path d="M19 8v6M22 11h-6" />
+  </Icon>
+);
+
+const CheckIcon = (p: IconProps) => (
+  <Icon {...p}>
+    <path d="M20 6 9 17l-5-5" />
+  </Icon>
+);
+
+const TrashIcon = (p: IconProps) => (
+  <Icon {...p}>
+    <path d="M3 6h18M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6M10 11v6M14 11v6" />
   </Icon>
 );
 
@@ -135,6 +159,62 @@ const Avatar = ({
 
 const MAX_AVATARS = 4;
 
+/** One consistent "add something" button used across the page. */
+const AddButton = ({
+  label,
+  ariaLabel,
+  onClick,
+}: {
+  label: string;
+  ariaLabel: string;
+  onClick: () => void;
+}) => (
+  <button
+    type="button"
+    onClick={onClick}
+    aria-label={ariaLabel}
+    className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-xl bg-primary px-3 py-1.5 text-sm font-semibold text-primary-content shadow-md shadow-primary/30 transition hover:-translate-y-0.5 hover:shadow-lg hover:shadow-primary/40 active:translate-y-0 active:scale-95"
+  >
+    <PlusIcon className="h-4 w-4" />
+    {label}
+  </button>
+);
+
+/** Small trash button that sits at the right edge of a list row. */
+const DeleteButton = ({ label, onClick }: { label: string; onClick: () => void }) => (
+  <button
+    type="button"
+    onClick={onClick}
+    aria-label={label}
+    title={label}
+    className="absolute right-2 top-1/2 flex h-8 w-8 -translate-y-1/2 cursor-pointer items-center justify-center rounded-lg text-base-content/50 transition hover:bg-error/10 hover:text-error active:scale-95"
+  >
+    <TrashIcon className="h-4 w-4" />
+  </button>
+);
+
+/** Clipboard write with a fallback for non-secure (http) contexts. */
+const copyToClipboard = async (text: string) => {
+  try {
+    await navigator.clipboard.writeText(text);
+    return true;
+  } catch {
+    try {
+      const ta = document.createElement("textarea");
+      ta.value = text;
+      ta.style.position = "fixed";
+      ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.select();
+      const ok = document.execCommand("copy");
+      document.body.removeChild(ta);
+      return ok;
+    } catch {
+      return false;
+    }
+  }
+};
+
 /* ───────────── Page ───────────── */
 
 const RoomPage = () => {
@@ -155,6 +235,46 @@ const RoomPage = () => {
     () => typeof window === "undefined" || window.innerWidth >= 1024
   );
 
+  const [inviteCopied, setInviteCopied] = useState(false);
+  const copyTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (copyTimer.current) clearTimeout(copyTimer.current);
+    };
+  }, []);
+
+  const handleInvite = async () => {
+    if (!roomId) return;
+    const ok = await copyToClipboard(roomId);
+    if (!ok) return;
+    setInviteCopied(true);
+    if (copyTimer.current) clearTimeout(copyTimer.current);
+    copyTimer.current = setTimeout(() => setInviteCopied(false), 2200);
+  };
+
+  const deletions = useRoomDeletions(roomId!);
+  const [pendingDelete, setPendingDelete] = useState<{
+    target: DeleteTarget;
+    label: string;
+  } | null>(null);
+
+  const closeDeleteConfirm = () => {
+    if (deletions.isPending) return;
+    deletions.reset();
+    setPendingDelete(null);
+  };
+
+  const confirmDelete = async () => {
+    if (!pendingDelete) return;
+    try {
+      await deletions.remove(pendingDelete.target);
+      setPendingDelete(null);
+    } catch {
+      // the error is shown inside the dialog
+    }
+  };
+
   if (isLoading) return <Loading />;
   if (isError || !roomInfo) {
     return (
@@ -172,6 +292,11 @@ const RoomPage = () => {
   const nowPlayingPlaylist = playbackState.playlistId
     ? room.playlists.find((p) => p._id === playbackState.playlistId)
     : null;
+
+  // Only the person who created the room can delete playlists and videos.
+  const creator = (room as any).createdBy;
+  const creatorId = typeof creator === "string" ? creator : creator?._id;
+  const isCreator = !!currentUser?._id && creatorId === currentUser._id;
 
   const extraMembers = Math.max(0, room.members.length - MAX_AVATARS);
   const votePct =
@@ -192,6 +317,7 @@ const RoomPage = () => {
           togglePopup={() => setShowPlaylistPopup(false)}
           onSubmit={handleCreatePlaylist}
           isSubmitting={isSubmitting}
+          existingNames={room.playlists.map((p) => p.playlistTitle)}
         />
       )}
 
@@ -202,10 +328,55 @@ const RoomPage = () => {
         />
       )}
 
+      {pendingDelete && (
+        <ConfirmPopup
+          title={pendingDelete.target.kind === "playlist" ? "Delete playlist?" : "Remove video?"}
+          icon={<TrashIcon className="h-6 w-6" />}
+          message={
+            pendingDelete.target.kind === "playlist" ? (
+              <>
+                <strong className="font-semibold">{pendingDelete.label}</strong> and all of its
+                videos will be removed for everyone in the room. This can't be undone.
+              </>
+            ) : (
+              <>
+                <strong className="break-all font-semibold">{pendingDelete.label}</strong> will be
+                removed from this playlist for everyone in the room.
+              </>
+            )
+          }
+          confirmLabel={pendingDelete.target.kind === "playlist" ? "Delete playlist" : "Remove video"}
+          pendingLabel="Deleting..."
+          isPending={deletions.isPending}
+          error={deletions.error}
+          onConfirm={confirmDelete}
+          onClose={closeDeleteConfirm}
+        />
+      )}
+
       <div className="relative min-h-screen overflow-x-hidden bg-base-200">
         {/* soft ambient glow */}
         <div className="pointer-events-none absolute -top-32 left-1/4 h-96 w-96 rounded-full bg-primary/10 blur-3xl" />
         <div className="pointer-events-none absolute top-1/2 -right-24 h-80 w-80 rounded-full bg-secondary/10 blur-3xl" />
+
+        {/* Invite toast */}
+        <div
+          role="status"
+          aria-live="polite"
+          className="pointer-events-none fixed inset-x-0 bottom-6 z-50 flex justify-center px-4"
+        >
+          <div
+            style={SOLID_SURFACE}
+            className={`flex items-center gap-2.5 rounded-2xl border border-base-content/15 px-4 py-3 text-sm font-medium shadow-2xl shadow-black/30 transition duration-300 ${
+              inviteCopied ? "translate-y-0 opacity-100" : "translate-y-3 opacity-0"
+            }`}
+          >
+            <span className="flex h-6 w-6 items-center justify-center rounded-full bg-success text-success-content">
+              <CheckIcon className="h-3.5 w-3.5" />
+            </span>
+            {inviteCopied ? "Invite code copied" : ""}
+          </div>
+        </div>
 
         {/* Top bar */}
         <header className="sticky top-0 z-30 border-b border-base-300/60 bg-base-100/70 backdrop-blur-xl">
@@ -215,7 +386,7 @@ const RoomPage = () => {
                 onClick={() => setSidebarOpen((v) => !v)}
                 aria-label={sidebarOpen ? "Hide sidebar" : "Show sidebar"}
                 aria-expanded={sidebarOpen}
-                className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border transition active:scale-95 ${
+                className={`flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-xl border transition active:scale-95 ${
                   sidebarOpen
                     ? "border-primary/30 bg-primary/10 text-primary"
                     : "border-base-300 hover:bg-base-200"
@@ -235,6 +406,25 @@ const RoomPage = () => {
             </div>
 
             <div className="flex shrink-0 items-center gap-3">
+              <button
+                type="button"
+                onClick={handleInvite}
+                aria-label="Copy invite code"
+                title="Copy invite code"
+                className={`inline-flex cursor-pointer items-center gap-2 rounded-xl border px-3 py-2 text-sm font-medium transition active:scale-95 ${
+                  inviteCopied
+                    ? "border-success/40 bg-success/10 text-success"
+                    : "border-base-300 hover:border-primary/40 hover:bg-primary/5"
+                }`}
+              >
+                {inviteCopied ? (
+                  <CheckIcon className="h-4 w-4" />
+                ) : (
+                  <UserPlusIcon className="h-4 w-4" />
+                )}
+                <span className="hidden sm:inline">{inviteCopied ? "Copied" : "Invite"}</span>
+              </button>
+
               <div className="flex -space-x-2">
                 {room.members.slice(0, MAX_AVATARS).map((member, i) => (
                   <Avatar
@@ -274,13 +464,11 @@ const RoomPage = () => {
                       <ListIcon className="h-4 w-4" />
                       Playlists
                     </h2>
-                    <button
+                    <AddButton
+                      label="New"
+                      ariaLabel="Create playlist"
                       onClick={() => setShowPlaylistPopup(true)}
-                      aria-label="Create playlist"
-                      className="flex h-7 w-7 items-center justify-center rounded-lg bg-primary text-primary-content shadow-sm transition hover:scale-105 active:scale-95"
-                    >
-                      <PlusIcon className="h-4 w-4" />
-                    </button>
+                    />
                   </div>
 
                   {room.playlists.length === 0 ? (
@@ -298,10 +486,12 @@ const RoomPage = () => {
                         const count = playlist.links?.length ?? 0;
 
                         return (
-                          <li key={playlist._id}>
+                          <li key={playlist._id} className="relative">
                             <button
                               onClick={() => setSelectedPlaylistId(playlist._id)}
-                              className={`group relative flex w-full items-center gap-3 rounded-2xl px-3 py-2.5 text-left transition ${
+                              className={`group relative flex w-full cursor-pointer items-center gap-3 rounded-2xl py-2.5 pl-3 ${
+                                isCreator ? "pr-11" : "pr-3"
+                              } text-left transition ${
                                 isSelected ? "bg-primary/10" : "hover:bg-base-200"
                               }`}
                             >
@@ -334,6 +524,17 @@ const RoomPage = () => {
                                 </span>
                               </span>
                             </button>
+                            {isCreator && (
+                              <DeleteButton
+                                label={`Delete playlist ${playlist.playlistTitle}`}
+                                onClick={() =>
+                                  setPendingDelete({
+                                    target: { kind: "playlist", playlistId: playlist._id },
+                                    label: playlist.playlistTitle,
+                                  })
+                                }
+                              />
+                            )}
                           </li>
                         );
                       })}
@@ -425,7 +626,7 @@ const RoomPage = () => {
                   {playbackState.currentLink && (
                     <button
                       onClick={handleVoteNext}
-                      className="flex min-w-40 shrink-0 flex-col gap-2 rounded-2xl border border-base-300 bg-base-100 px-4 py-2.5 text-left transition hover:border-primary/50 hover:bg-primary/5 active:scale-[0.98]"
+                      className="flex min-w-40 shrink-0 cursor-pointer flex-col gap-2 rounded-2xl border border-base-300 bg-base-100 px-4 py-2.5 text-left transition hover:border-primary/50 hover:bg-primary/5 active:scale-[0.98]"
                     >
                       <span className="flex items-center justify-between gap-3 text-sm font-medium">
                         <span className="flex items-center gap-2">
@@ -470,13 +671,7 @@ const RoomPage = () => {
                   </div>
 
                   {selectedPlaylist && (
-                    <button
-                      onClick={openAddVideo}
-                      className="btn btn-primary btn-sm gap-1.5 rounded-xl"
-                    >
-                      <PlusIcon className="h-4 w-4" />
-                      Add
-                    </button>
+                    <AddButton label="Add" ariaLabel="Add video" onClick={openAddVideo} />
                   )}
                 </div>
 
@@ -488,7 +683,7 @@ const RoomPage = () => {
                         value={selectedPlaylist?._id ?? ""}
                         onChange={(e) => setSelectedPlaylistId(e.target.value)}
                         aria-label="Choose playlist"
-                        className="min-w-0 flex-1 rounded-xl border border-base-300 bg-base-100 px-3 py-2 text-sm outline-none transition focus:border-primary"
+                        className="min-w-0 flex-1 cursor-pointer rounded-xl border border-base-300 bg-base-100 px-3 py-2 text-sm outline-none transition focus:border-primary"
                       >
                         {room.playlists.map((p) => (
                           <option key={p._id} value={p._id}>
@@ -497,13 +692,11 @@ const RoomPage = () => {
                         ))}
                       </select>
                     )}
-                    <button
+                    <AddButton
+                      label="New"
+                      ariaLabel="Create playlist"
                       onClick={() => setShowPlaylistPopup(true)}
-                      aria-label="Create playlist"
-                      className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-base-300 transition hover:bg-base-200 active:scale-95"
-                    >
-                      <PlusIcon className="h-4 w-4" />
-                    </button>
+                    />
                   </div>
                 )}
               </div>
@@ -529,10 +722,12 @@ const RoomPage = () => {
                       const thumbnail = getYouTubeThumbnail(link);
 
                       return (
-                        <li key={`${link}-${index}`}>
+                        <li key={`${link}-${index}`} className="relative">
                           <button
                             onClick={() => handlePlayVideo(selectedPlaylist._id, link)}
-                            className={`group flex w-full items-center gap-3 rounded-2xl p-2 text-left transition ${
+                            className={`group flex w-full cursor-pointer items-center gap-3 rounded-2xl p-2 ${
+                              isCreator ? "pr-12" : ""
+                            } text-left transition ${
                               isActive
                                 ? "bg-primary/10 ring-1 ring-primary/30"
                                 : "hover:bg-base-200"
@@ -574,6 +769,22 @@ const RoomPage = () => {
                               </p>
                             </div>
                           </button>
+                          {isCreator && (
+                            <DeleteButton
+                              label="Remove video"
+                              onClick={() =>
+                                setPendingDelete({
+                                  target: {
+                                    kind: "video",
+                                    playlistId: selectedPlaylist._id,
+                                    index,
+                                    link,
+                                  },
+                                  label: prettyLink(link),
+                                })
+                              }
+                            />
+                          )}
                         </li>
                       );
                     })}

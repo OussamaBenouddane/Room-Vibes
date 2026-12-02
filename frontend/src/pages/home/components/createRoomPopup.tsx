@@ -6,9 +6,7 @@ import { createRoomMutationOptions } from "../../../queryOptions/createRoomMutat
 import { getRoomsQueryOptions } from "../../../queryOptions/getRoomsOptions";
 import Modal from "./modal";
 import { PlusIcon } from "./icons";
-
-const INPUT =
-  "w-full rounded-2xl border border-base-300 bg-base-200/50 px-4 py-3 text-base outline-none transition placeholder:opacity-50 focus:border-primary focus:bg-base-100 focus:ring-4 focus:ring-primary/15";
+import { FieldError, INPUT, PopupActions } from "../../room/components/popupParts";
 
 const CreateRoomPopup = ({ togglePopup }: { togglePopup: () => void }) => {
   const navigate = useNavigate();
@@ -69,7 +67,7 @@ const CreateRoomPopup = ({ togglePopup }: { togglePopup: () => void }) => {
           />
         </label>
 
-        <label className="flex cursor-pointer items-center justify-between gap-4 rounded-2xl border border-base-300 p-4 transition hover:border-primary/40">
+        <label className="flex cursor-pointer items-center justify-between gap-4 rounded-xl border border-base-content/15 bg-base-content/5 p-4 transition hover:border-primary/50">
           <span>
             <span className="block font-medium">Allow guests</span>
             <span className="block text-sm opacity-60">Let guests join this room</span>
@@ -85,28 +83,18 @@ const CreateRoomPopup = ({ togglePopup }: { togglePopup: () => void }) => {
         </label>
 
         {mutation.isError && (
-          <p className="rounded-xl bg-error/10 px-4 py-2.5 text-sm text-error">
+          <FieldError>
             {(mutation.error as Error)?.message || "Couldn't create the room. Try again."}
-          </p>
+          </FieldError>
         )}
 
-        <div className="mt-1 flex justify-end gap-3">
-          <button
-            type="button"
-            onClick={togglePopup}
-            disabled={mutation.isPending}
-            className="cursor-pointer rounded-xl px-5 py-2.5 font-medium transition hover:bg-base-200 disabled:opacity-50"
-          >
-            Cancel
-          </button>
-          <button
-            type="submit"
-            disabled={!canSubmit}
-            className="cursor-pointer rounded-xl bg-primary px-5 py-2.5 font-semibold text-primary-content shadow-lg shadow-primary/30 transition hover:-translate-y-0.5 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:translate-y-0"
-          >
-            {mutation.isPending ? "Creating..." : "Create room"}
-          </button>
-        </div>
+        <PopupActions
+          onCancel={togglePopup}
+          submitLabel="Create room"
+          pendingLabel="Creating..."
+          isPending={mutation.isPending}
+          disabled={!canSubmit}
+        />
       </form>
     </Modal>
   );

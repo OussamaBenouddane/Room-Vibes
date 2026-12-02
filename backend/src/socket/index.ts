@@ -183,6 +183,8 @@ export function initSocket(httpServer: HttpServer) {
       // leaves, track userId per socket and pull it from skipVotes here.
     });
   });
+
+  return io;
 }
 
 async function advanceToNext(io: Server, room: any) {

@@ -1,3 +1,14 @@
+// The server answers with { errors: [...] } for validation problems and
+// { error: "..." } for everything else. Normalise both (and empty or
+// non-JSON bodies) into { errors: string[] } so the form can show them.
+const toFormErrors = (data: any, status: number): { errors: string[] } => ({
+  errors: Array.isArray(data?.errors)
+    ? data.errors
+    : data?.error
+      ? [data.error]
+      : [`Request failed (${status})`],
+});
+
 export const guestLoginMutationOptions = {
   mutationFn: async () => {
     const res = await fetch(
@@ -7,7 +18,9 @@ export const guestLoginMutationOptions = {
         credentials: "include",
       },
     );
-    return res.json();
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw toFormErrors(data, res.status);
+    return data;
   },
 };
 
@@ -24,7 +37,7 @@ export const createLoginMutationFn =
       },
     );
 
-    const data = await res.json();
-    if (!res.ok) throw data;
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw toFormErrors(data, res.status);
     return data;
   };

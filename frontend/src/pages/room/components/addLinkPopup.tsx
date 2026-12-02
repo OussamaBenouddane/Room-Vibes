@@ -1,6 +1,7 @@
 import { useState } from "react";
-import { Input } from "../../../components/ui/input";
 import Popup from "./popup";
+import { INPUT } from "./popupParts";
+import { PlayIcon } from "../../home/components/icons";
 
 interface AddLinkPopupProps {
   togglePopup: () => void;
@@ -14,25 +15,33 @@ const AddLinkPopup = ({
   isSubmitting,
 }: AddLinkPopupProps) => {
   const [link, setLink] = useState("");
+  const trimmed = link.trim();
 
   return (
     <Popup
-      title="Add Video"
+      title="Add video"
+      subtitle="Paste a YouTube link to add it to this playlist."
+      icon={<PlayIcon className="h-6 w-6" />}
       onClose={togglePopup}
-      onSubmit={() => onSubmit(link.trim())}
-      submitLabel="Add Video"
+      onSubmit={() => onSubmit(trimmed)}
+      submitLabel="Add video"
       pendingLabel="Adding..."
       isSubmitting={isSubmitting}
-      isSubmitDisabled={!link.trim()}
-      widthClassName="w-125"
+      isSubmitDisabled={!trimmed}
     >
-      <Input
-        type="url"
-        placeholder="YouTube URL"
-        value={link}
-        onChange={(e) => setLink(e.target.value)}
-        autoFocus
-      />
+      <label className="flex flex-col gap-2">
+        <span className="text-sm font-medium">YouTube link</span>
+        <input
+          type="text"
+          placeholder="https://www.youtube.com/watch?v=…"
+          value={link}
+          onChange={(e) => setLink(e.target.value)}
+          spellCheck={false}
+          autoComplete="off"
+          autoFocus
+          className={INPUT}
+        />
+      </label>
     </Popup>
   );
 };

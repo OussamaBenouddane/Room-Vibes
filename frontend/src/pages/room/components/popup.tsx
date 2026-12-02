@@ -1,71 +1,56 @@
 import type { FormEvent, ReactNode } from "react";
-import useClickOutside from "../../../hooks/useClickOutside";
+import Modal from "../../home/components/modal";
+import { FieldError, PopupActions } from "./popupParts";
 
 interface PopupProps {
   title: string;
+  subtitle?: string;
+  icon?: ReactNode;
   onClose: () => void;
   onSubmit: () => void;
   submitLabel: string;
   pendingLabel?: string;
   isSubmitting?: boolean;
   isSubmitDisabled?: boolean;
-  widthClassName?: string;
+  error?: string | null;
   children: ReactNode;
 }
 
 const Popup = ({
   title,
+  subtitle,
+  icon,
   onClose,
   onSubmit,
   submitLabel,
   pendingLabel = "Saving...",
   isSubmitting = false,
   isSubmitDisabled = false,
-  widthClassName = "w-100",
+  error,
   children,
 }: PopupProps) => {
-  const popupRef = useClickOutside(onClose);
-
   const handleSubmit = (e: FormEvent) => {
     e.preventDefault();
-
     if (isSubmitting || isSubmitDisabled) return;
-
     onSubmit();
   };
 
   return (
-    <div className="fixed inset-0 flex items-center justify-center bg-black/30 backdrop-blur-md z-50">
-      <div
-        ref={popupRef}
-        className={`bg-base-100 rounded-3xl p-6 ${widthClassName} shadow-2xl`}
-      >
-        <h2 className="text-2xl font-bold mb-4">{title}</h2>
+    <Modal title={title} subtitle={subtitle} icon={icon} onClose={onClose}>
+      <form className="flex flex-col gap-4" onSubmit={handleSubmit}>
+        {children}
 
-        <form className="flex flex-col gap-4" onSubmit={handleSubmit}>
-          {children}
+        {error && <FieldError>{error}</FieldError>}
 
-          <div className="flex justify-end gap-3">
-            <button
-              type="button"
-              onClick={onClose}
-              className="btn btn-ghost"
-              disabled={isSubmitting}
-            >
-              Cancel
-            </button>
-
-            <button
-              type="submit"
-              className="btn btn-primary"
-              disabled={isSubmitting || isSubmitDisabled}
-            >
-              {isSubmitting ? pendingLabel : submitLabel}
-            </button>
-          </div>
-        </form>
-      </div>
-    </div>
+        <PopupActions
+          onCancel={onClose}
+          submitLabel={submitLabel}
+          pendingLabel={pendingLabel}
+          isPending={isSubmitting}
+          disabled={isSubmitDisabled}
+        />
+      </form>
+    </Modal>
   );
 };
 

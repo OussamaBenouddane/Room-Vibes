@@ -6,9 +6,7 @@ import { joinRoomMutationOptions } from "../../../queryOptions/joinRoomMutationO
 import { getRoomsQueryOptions } from "../../../queryOptions/getRoomsOptions";
 import Modal from "./modal";
 import { LoginIcon } from "./icons";
-
-const INPUT =
-  "w-full rounded-2xl border border-base-300 bg-base-200/50 px-4 py-3 text-base outline-none transition placeholder:opacity-50 focus:border-primary focus:bg-base-100 focus:ring-4 focus:ring-primary/15";
+import { FieldError, INPUT, PopupActions } from "../../room/components/popupParts";
 
 // Room ids are Mongo ObjectIds. Accept either the bare id or a pasted
 // room link (https://.../room/<id>) by pulling the id out of whatever
@@ -74,27 +72,15 @@ const JoinRoomPopup = ({ togglePopup }: { togglePopup: () => void }) => {
           />
         </label>
 
-        {error && (
-          <p className="rounded-xl bg-error/10 px-4 py-2.5 text-sm text-error">{error}</p>
-        )}
+        {error && <FieldError>{error}</FieldError>}
 
-        <div className="mt-1 flex justify-end gap-3">
-          <button
-            type="button"
-            onClick={togglePopup}
-            disabled={mutation.isPending}
-            className="cursor-pointer rounded-xl px-5 py-2.5 font-medium transition hover:bg-base-200 disabled:opacity-50"
-          >
-            Cancel
-          </button>
-          <button
-            type="submit"
-            disabled={!value.trim() || mutation.isPending}
-            className="cursor-pointer rounded-xl bg-primary px-5 py-2.5 font-semibold text-primary-content shadow-lg shadow-primary/30 transition hover:-translate-y-0.5 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:translate-y-0"
-          >
-            {mutation.isPending ? "Joining..." : "Join room"}
-          </button>
-        </div>
+        <PopupActions
+          onCancel={togglePopup}
+          submitLabel="Join room"
+          pendingLabel="Joining..."
+          isPending={mutation.isPending}
+          disabled={!value.trim()}
+        />
       </form>
     </Modal>
   );
