@@ -13,7 +13,7 @@ function extractYouTubeId(link: string): string | null {
 
 export function initSocket(httpServer: HttpServer) {
   const io = new Server(httpServer, {
-    cors: { origin: "http://localhost:5173", credentials: true },
+    cors: { origin: process.env.FRONTEND_URL, credentials: true },
   });
 
   io.on("connection", (socket) => {

@@ -1,8 +1,9 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { API_URL } from "../utils/config";
 
-// ⚠️ Adjust these two to match how your server mounts the routers
+// ⚠️ Adjust this to match how your server mounts the router
 // (e.g. app.use("/api/playlists", playlistRoutes)).
-const PLAYLIST_API = `http://localhost:${import.meta.env.VITE_PORT}/playlist`;
+const PLAYLIST_API = `${API_URL}/playlist`;
 
 export type DeleteTarget =
   | { kind: "playlist"; playlistId: string }

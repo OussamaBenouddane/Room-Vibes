@@ -1,10 +1,11 @@
 import { queryOptions } from "@tanstack/react-query";
+import { API_URL } from "../utils/config";
 
 export const getCurrentUserKey = "currentUser";
 
 // NOTE: adjust this path to wherever `checkAuthStatus` is actually mounted
 // in your userRoutes.ts (e.g. it might be "/user/status", "/user/me", etc).
-const AUTH_STATUS_URL = `http://localhost:${import.meta.env.VITE_PORT}/user/check`;
+const AUTH_STATUS_URL = `${API_URL}/user/check`;
 
 interface AuthStatusResponse {
   loggedIn: boolean;

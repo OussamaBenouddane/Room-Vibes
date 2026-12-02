@@ -14,7 +14,7 @@ router.get(
   passport.authenticate("google", { session: false, failureRedirect: "/login?error=google_failed" }),
   (req, res) => {
     req.session.userId = (req.user as IUserDocument)._id;
-    res.redirect(process.env.CLIENT_URL + "/");
+    res.redirect(process.env.FRONTEND_URL + "/");
   },
 );
 

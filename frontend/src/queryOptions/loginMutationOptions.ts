@@ -1,3 +1,5 @@
+import { API_URL } from "../utils/config";
+
 // The server answers with { errors: [...] } for validation problems and
 // { error: "..." } for everything else. Normalise both (and empty or
 // non-JSON bodies) into { errors: string[] } so the form can show them.
@@ -11,13 +13,10 @@ const toFormErrors = (data: any, status: number): { errors: string[] } => ({
 
 export const guestLoginMutationOptions = {
   mutationFn: async () => {
-    const res = await fetch(
-      `http://localhost:${import.meta.env.VITE_PORT}/user/guest`,
-      {
-        method: "POST",
-        credentials: "include",
-      },
-    );
+    const res = await fetch(`${API_URL}/user/guest`, {
+      method: "POST",
+      credentials: "include",
+    });
     const data = await res.json().catch(() => ({}));
     if (!res.ok) throw toFormErrors(data, res.status);
     return data;
@@ -27,8 +26,7 @@ export const guestLoginMutationOptions = {
 export const createLoginMutationFn =
   (signed: boolean, info: object) => async () => {
     const res = await fetch(
-      `http://localhost:${import.meta.env.VITE_PORT}/user/` +
-        (signed ? "login" : "register"),
+      `${API_URL}/user/${signed ? "login" : "register"}`,
       {
         method: "POST",
         credentials: "include",

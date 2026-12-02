@@ -15,16 +15,21 @@ import roomRoutes from "./routes/room/roomRoutes.js";
 import playlistRoutes from "./routes/playlist/playlistRoutes.js";
 import { initSocket } from "./socket/index.js";
 
-const mongoDBURL = process.env.MONGODB_URL
-const PORT = process.env.PORT
+const mongoDBURL = process.env.MONGODB_URL;
+const PORT = process.env.PORT;
 const app = express();
 const httpServer = createServer(app); // wrap express in http server
 
 app.use(express.json());
 
+const allowedOrigins = [
+  "http://localhost:5173", // Local React development
+  process.env.FRONTEND_URL || "", // Production frontend
+];
+
 app.use(
   cors({
-    origin: "http://localhost:5173",
+    origin: allowedOrigins,
     credentials: true,
   }),
 );
@@ -58,10 +63,12 @@ mongoose
   .then(() => {
     console.log("✅ App connected to database");
     initSocket(httpServer); // init socket after db connects
-    httpServer.listen(PORT, () => { // httpServer instead of app.listen
-      console.log(`🚀 Server running on http://localhost:${PORT}`);
+    httpServer.listen(PORT, () => {
+      // httpServer instead of app.listen
+      console.log(`🚀 Server running on ${PORT}`);
     });
   })
   .catch((err) => {
     console.error("❌ DB connection failed:", err);
+    process.exit(1);
   });

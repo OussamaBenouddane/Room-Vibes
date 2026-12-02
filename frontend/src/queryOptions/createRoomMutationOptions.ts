@@ -1,3 +1,5 @@
+import { API_URL } from "../utils/config";
+
 export const createRoomMutationOptions = {
   mutationFn: async (data: {
     name: string;
@@ -5,15 +7,12 @@ export const createRoomMutationOptions = {
     maxUploads: number;
     uploadCoolDown: number;
   }) => {
-    const res = await fetch(
-      `http://localhost:${import.meta.env.VITE_PORT}/room/create`,
-      {
-        method: "POST",
-        credentials: "include",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(data),
-      },
-    );
+    const res = await fetch(`${API_URL}/room/create`, {
+      method: "POST",
+      credentials: "include",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(data),
+    });
 
     const body = await res.json().catch(() => null);
 

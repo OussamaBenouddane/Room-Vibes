@@ -1,11 +1,12 @@
 import { queryOptions } from "@tanstack/react-query";
+import { API_URL } from "../utils/config";
 
 export const getRoomsQueryKey = ["rooms"];
 
 export const getRoomsQueryOptions = queryOptions({
   queryKey: getRoomsQueryKey,
   queryFn: async () => {
-    const res = await fetch(`http://localhost:${import.meta.env.VITE_PORT}/room/me`, {
+    const res = await fetch(`${API_URL}/room/me`, {
       credentials: "include",
     });
     return res.json();

@@ -1,3 +1,5 @@
+import { API_URL } from "../utils/config";
+
 export interface JoinRoomResponse {
   room: { _id: string; roomName: string };
 }
@@ -5,13 +7,10 @@ export interface JoinRoomResponse {
 export const joinRoomMutationOptions = {
   mutationKey: ["joinRoom"],
   mutationFn: async (roomId: string): Promise<JoinRoomResponse> => {
-    const res = await fetch(
-      `http://localhost:${import.meta.env.VITE_PORT}/room/${roomId}/join`,
-      {
-        method: "POST",
-        credentials: "include",
-      },
-    );
+    const res = await fetch(`${API_URL}/room/${roomId}/join`, {
+      method: "POST",
+      credentials: "include",
+    });
 
     const body = await res.json().catch(() => null);
 
