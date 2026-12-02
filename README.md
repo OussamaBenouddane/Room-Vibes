@@ -2,6 +2,8 @@
 
 Vibe with your friends on the same music/podcasts and share the experience together
 
+Demo: [Room Vibes Demo]https://room-vibes.vercel.app/
+
 ## Features
 
 - **Sign Up** - Use google account for easy signup, or continue as a guest to try it out
